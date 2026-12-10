@@ -12,7 +12,7 @@ FLEX_TARGET(scanner scanner.l ${CMAKE_CURRENT_BINARY_DIR}/lex.yy.c)
 ADD_FLEX_BISON_DEPENDENCY(scanner parser)
 
 add_executable(catc
-    main.c tokens.c
+    main.c tokens.c semantica.c
     ${BISON_parser_OUTPUTS} ${FLEX_scanner_OUTPUTS})
 
 foreach(t catc)

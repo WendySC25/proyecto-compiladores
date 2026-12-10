@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "scanner.h"
+#include "semantica.h"
 
 // Ari, este main es temporal, yo digo que después podemos ponerle una mejor estructura
 extern FILE *yyin;
@@ -22,12 +23,16 @@ int main(int argc, char **argv) {
     }
 
     yyparse();
+    fin_programa();
 
-    if(errores_lexicos + errores_sintacticos > 0) {
-        fprintf(stderr, "ERROR. Hay %d errores léxicos y %d sintácticos.\n", errores_lexicos, errores_sintacticos);
+    int total = errores_lexicos + errores_sintacticos + errores_semanticos;
+    if(total > 0) {
+        fprintf(stderr, "ERROR. Hay %d errores léxicos, %d sintácticos y %d semánticos. No se genera código.\n",
+                errores_lexicos, errores_sintacticos, errores_semanticos);
         return 1;
     }
 
-    printf("Pasa análisis léxico y sintáctico ^^\n");
+    printf("Pasa análisis léxico, sintáctico y semántico ^^\n\nCódigo de tres direcciones:\n");
+    tac_imprimir(stdout);
     return 0;
 }

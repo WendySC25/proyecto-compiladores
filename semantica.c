@@ -92,3 +92,95 @@ Expr ts_usar(const char *id, int linea)
     }
     return e;
 }
+
+//tac
+static char **tac = NULL;
+static int n_tac = 0, cap_tac = 0;
+static int n_temps = 0;
+
+static void emitir(const char *fmt, ...)
+{
+    char buf[256];
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(buf, sizeof buf, fmt, ap);
+    va_end(ap);
+    if (n_tac == cap_tac) {
+        cap_tac = cap_tac ? cap_tac * 2 : 64;
+        tac = realloc(tac, cap_tac * sizeof *tac);
+        if (!tac) { perror("realloc"); exit(3); }
+    }
+    tac[n_tac++] = strdup(buf);
+}
+
+void tac_imprimir(FILE *out)
+{
+    for (int i = 0; i < n_tac; i++) {
+        size_t len = strlen(tac[i]);
+        if (len > 0 && tac[i][len - 1] == ':') fprintf(out, "%s\n", tac[i]);
+        else                                   fprintf(out, "    %s\n", tac[i]);
+    }
+}
+
+static Expr nuevo_temp(Tipo t)
+{
+    Expr e;
+    snprintf(e.lugar, sizeof e.lugar, "t%d", ++n_temps);
+    e.tipo = t;
+    e.es_literal = 0;
+    return e;
+}
+
+//literales
+Expr literal(int valor, int linea)
+{
+    Expr e;
+    snprintf(e.lugar, sizeof e.lugar, "%d", valor);
+    e.es_literal = 1;
+    if (valor < -128 || valor > 255) {
+        error_sem(linea, "constante %d fuera del rango de 8 bits (-128 a 255)", valor);
+        e.tipo = T_ERR;
+    } else if (valor < 0)  e.tipo = T_S;
+    else if (valor <= 127) e.tipo = T_LIT;
+    else                   e.tipo = T_U;
+    return e;
+}
+
+//operaciones
+static int es_aritmetica(const char *op)
+{
+    return strcmp(op, "+") == 0 || strcmp(op, "-") == 0;
+}
+
+Expr op_binaria(const char *op, Expr a, Expr b, int linea)
+{
+    Tipo r;
+
+    if (a.tipo == T_ERR || b.tipo == T_ERR) {
+        Expr e = { "?", T_ERR, 0 };
+        return e;
+    }
+
+    if (a.tipo == T_LIT && b.tipo == T_LIT) {
+        r = T_LIT;
+    } else if (a.tipo == T_LIT) {
+        r = b.tipo;
+    } else if (b.tipo == T_LIT) {
+        r = a.tipo;
+    } else if (es_aritmetica(op)) {
+        if (a.tipo != b.tipo) {
+            error_sem(linea, "'%s' exige operandos del mismo tipo: %s %s %s",
+                      op, nombre_tipo(a.tipo), op, nombre_tipo(b.tipo));
+            Expr e = { "?", T_ERR, 0 };
+            return e;
+        }
+        r = a.tipo;
+    } else {
+        r = (a.tipo == T_U || b.tipo == T_U) ? T_U : T_S;
+    }
+
+    Expr t = nuevo_temp(r == T_LIT ? T_U : r);
+    emitir("%s (%c) = %s %s %s", t.lugar, letra(t.tipo), a.lugar, op, b.lugar);
+    if (r == T_LIT) t.tipo = T_LIT;
+    return t;
+}

@@ -184,3 +184,81 @@ Expr op_binaria(const char *op, Expr a, Expr b, int linea)
     if (r == T_LIT) t.tipo = T_LIT;
     return t;
 }
+
+//Sentencias
+void asignar(const char *id, Expr e, int linea)
+{
+    Variable *v = buscar_var(id);
+    if (!v) {
+        error_sem(linea, "asignación a la variable '%s', que no está declarada", id);
+        return;
+    }
+    if (e.tipo == T_ERR) return;
+
+    if (v->tipo == T_U && e.tipo == T_S) {
+        error_sem(linea, "no se puede asignar un valor calico (s) a '%s', que es tabby (u)", id);
+        return;
+    }
+
+    if (e.es_literal) {
+        Expr t = nuevo_temp(v->tipo);
+        emitir("%s (%c) = %s", t.lugar, letra(t.tipo), e.lugar);
+        emitir("%s = %s", id, t.lugar);
+    } else {
+        emitir("%s = %s", id, e.lugar);
+    }
+}
+
+static const char *REL[] = { "==", "!=", "<", "<=", ">", ">=" };
+
+void condicional(Cond c, const char *etq, int linea)
+{
+    Expr a = c.a, b = c.b;
+
+    Etiqueta *l = buscar_etq(etq);
+    if (!l) { l = nueva_etq(etq); l->linea_uso = linea; }
+
+    if (a.tipo == T_ERR || b.tipo == T_ERR) return;
+
+    Tipo t;
+    if (a.tipo == T_LIT && b.tipo == T_LIT) t = T_U;
+    else if (a.tipo == T_LIT)               t = b.tipo;
+    else if (b.tipo == T_LIT)               t = a.tipo;
+    else if (a.tipo != b.tipo) {
+        error_sem(linea, "comparación entre tipos distintos (%s %s %s): "
+                  "no se sabe si usar salto con signo (BLT) o sin signo (BLO)",
+                  nombre_tipo(a.tipo), REL[c.rel], nombre_tipo(b.tipo));
+        return;
+    } else t = a.tipo;
+
+    emitir("if %s %s %s (%c) goto %s", a.lugar, REL[c.rel], b.lugar, letra(t), etq);
+}
+
+void salto(const char *etq, int linea)
+{
+    Etiqueta *l = buscar_etq(etq);
+    if (!l) { l = nueva_etq(etq); l->linea_uso = linea; }
+    emitir("goto %s", etq);
+}
+
+void definir_etiqueta(const char *etq, int linea)
+{
+    Etiqueta *l = buscar_etq(etq);
+    if (!l) l = nueva_etq(etq);
+    if (l->definida) {
+        error_sem(linea, "la etiqueta '%s' ya estaba definida en la línea %d", etq, l->linea_def);
+        return;
+    }
+    l->definida = 1;
+    l->linea_def = linea;
+    emitir("%s:", etq);
+}
+
+//final
+void fin_programa(void)
+{
+    for (int i = 0; i < n_etqs; i++)
+        if (!etqs[i].definida)
+            error_sem(etqs[i].linea_uso, "salto a la etiqueta '%s', que nunca se define",
+                      etqs[i].nombre);
+}

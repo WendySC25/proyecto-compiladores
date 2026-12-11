@@ -1,0 +1,6 @@
+# Se compara un calico (signed) con un tabby (unsigned) #
+calico cat_1 purrs -1 meow
+tabby cat_2 purrs 0x01 meow
+box START meow
+cat_1 purrs cat_1 + 1 meow
+if cat_2 < cat_1 jump_to START meow

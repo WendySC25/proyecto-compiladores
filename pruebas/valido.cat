@@ -1,0 +1,9 @@
+# Inspiring on cats #
+calico cat_1 purrs -1 meow
+tabby cat_2 purrs 0x0f meow
+box START meow
+cat_2 purrs cat_2 AND cat_1 meow
+cat_1 purrs cat_1 + 1 meow
+if cat_1 < 5 jump_to START meow
+jump_to END meow
+box END meow

@@ -1,0 +1,3 @@
+calico cat_1 purrs -1 meow
+# comentario sin cerrar
+cat_1 purrs cat_1 + 1 meow
